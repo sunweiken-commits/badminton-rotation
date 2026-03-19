@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>羽毛球多人双打编排</title>
+  <style>
+    :root {
+      --bg: #f4efe6;
+      --panel: rgba(255, 251, 245, 0.9);
+      --panel-strong: #fffaf2;
+      --text: #1f2a1f;
+      --muted: #5c685c;
+      --accent: #1f7a53;
+      --accent-deep: #145239;
+      --accent-soft: #dff3e7;
+      --line: rgba(31, 42, 31, 0.12);
+      --shadow: 0 18px 40px rgba(41, 58, 45, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(31, 122, 83, 0.14), transparent 24%),
+        radial-gradient(circle at bottom right, rgba(227, 145, 57, 0.15), transparent 20%),
+        linear-gradient(135deg, #efe6d8, var(--bg));
+    }
+
+    .app-shell {
+      width: min(1100px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 40px 0 56px;
+    }
+
+    .hero {
+      padding: 16px 0 28px;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--accent);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(34px, 5vw, 56px);
+      line-height: 1.05;
+    }
+
+    .hero-copy {
+      max-width: 720px;
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1.7;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      padding: 24px;
+      margin-top: 18px;
+    }
+
+    .panel-heading,
+    .actions,
+    .summary-grid,
+    .stats-layout {
+      display: flex;
+      gap: 16px;
+    }
+
+    .panel-heading,
+    .actions {
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-heading h2,
+    .stats-layout h3 {
+      margin: 0;
+    }
+
+    .player-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+
+    .name-fields {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+    }
+
+    .player-form label {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .player-form input,
+    .player-form select {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.88);
+      padding: 12px 14px;
+      font-size: 16px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .player-form input:focus,
+    .player-form select:focus {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    button {
+      border: none;
+      cursor: pointer;
+      border-radius: 999px;
+      padding: 12px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      transition: transform 0.18s ease, opacity 0.18s ease, background 0.18s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+    }
+
+    .primary-button {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .secondary-button,
+    .ghost-button {
+      background: transparent;
+      color: var(--accent-deep);
+      border: 1px solid rgba(31, 122, 83, 0.28);
+    }
+
+    .summary-grid {
+      flex-wrap: wrap;
+    }
+
+    .summary-grid article {
+      flex: 1 1 180px;
+      padding: 18px;
+      background: var(--panel-strong);
+      border-radius: 18px;
+      border: 1px solid var(--line);
+    }
+
+    .summary-label {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    .summary-grid strong {
+      font-size: 28px;
+    }
+
+    .hint {
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .schedule-list {
+      display: grid;
+      gap: 14px;
+    }
+
+    .round-card {
+      display: grid;
+      grid-template-columns: 96px 1fr;
+      gap: 16px;
+      padding: 18px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.94), rgba(223, 243, 231, 0.72));
+      border: 1px solid rgba(31, 122, 83, 0.12);
+    }
+
+    .round-index {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .match-line {
+      margin-top: 6px;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .rest-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.86);
+      color: var(--accent-deep);
+      font-size: 14px;
+    }
+
+    .stats-layout {
+      align-items: flex-start;
+    }
+
+    .stats-layout > div {
+      flex: 1 1 320px;
+    }
+
+    .ranking-note {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .score-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .score-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.76);
+      border: 1px solid var(--line);
+    }
+
+    .score-field input {
+      width: 72px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 15px;
+      background: #fff;
+    }
+
+    .score-status {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.84);
+      border: 1px solid var(--line);
+    }
+
+    th,
+    td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+      font-size: 14px;
+    }
+
+    thead {
+      background: var(--accent-soft);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .message {
+      min-height: 24px;
+      margin: 14px 0 0;
+      color: #b5451f;
+      font-size: 14px;
+    }
+
+    .ok {
+      color: var(--accent-deep);
+    }
+
+    @media (max-width: 720px) {
+      .app-shell {
+        width: min(100vw - 20px, 1100px);
+        padding-top: 24px;
+      }
+
+      .panel {
+        padding: 18px;
+        border-radius: 20px;
+      }
+
+      .panel-heading,
+      .actions,
+      .stats-layout {
+        flex-direction: column;
+      }
+
+      .round-card {
+        display: block;
+      }
+
+      .match-line {
+        font-size: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <section class="hero">
+      <p class="eyebrow">Badminton Rotation</p>
+      <h1>多人双打公平编排</h1>
+      <p class="hero-copy">
+        先填写参赛人数，再录入球员姓名，一键生成多人双打安排。系统会优先保证每个人上场次数相同，并尽量让搭档与对手分布更均衡。
+      </p>
+    </section>
+
+    <section class="panel form-panel">
+      <div class="panel-heading">
+        <h2>球员录入</h2>
+        <button id="fill-demo" class="ghost-button" type="button">填入示例</button>
+      </div>
+      <form id="player-form" class="player-form">
+        <label>
+          <span>参赛人数</span>
+          <select id="player-count" name="playerCount">
+            <option value="4">4 人</option>
+            <option value="5" selected>5 人</option>
+            <option value="6">6 人</option>
+            <option value="7">7 人</option>
+            <option value="8">8 人</option>
+          </select>
+        </label>
+        <label>
+          <span>总场数</span>
+          <select id="match-count" name="matchCount"></select>
+        </label>
+        <div id="name-fields" class="name-fields"></div>
+        <div class="actions">
+          <button class="primary-button" type="submit">生成轮转</button>
+          <button id="shuffle-order" class="secondary-button" type="button">打乱轮次顺序</button>
+        </div>
+      </form>
+      <p id="player-count-hint" class="hint"></p>
+      <p id="message" class="message" aria-live="polite"></p>
+    </section>
+
+    <section class="panel summary-panel">
+      <div class="summary-grid">
+        <article><span class="summary-label">总轮次</span><strong id="round-count">5 场</strong></article>
+        <article><span class="summary-label">每人上场</span><strong id="play-count">4 次</strong></article>
+        <article><span class="summary-label">每人休息</span><strong id="rest-count">1 次</strong></article>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading"><h2>轮转安排</h2></div>
+      <div id="schedule" class="schedule-list"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading"><h2>公平性统计</h2></div>
+      <p id="fairness-note" class="ranking-note"></p>
+      <div class="stats-layout">
+        <div>
+          <h3>个人统计</h3>
+          <div id="player-stats"></div>
+        </div>
+        <div>
+          <h3>两两关系</h3>
+          <div id="pair-stats"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading"><h2>积分排名</h2></div>
+      <p class="ranking-note">规则：先按胜场排序；胜场相同则按净胜分排序；若仍相同则并列展示。</p>
+      <div id="ranking-board"></div>
+    </section>
+  </main>
+
+  <script>
+    const MIN_PLAYERS = 4;
+    const MAX_PLAYERS = 8;
+    const DEFAULT_PLAYER_COUNT = 5;
+    const DEMO_NAMES = ["小王", "小李", "阿强", "老周", "小陈", "大刘", "阿杰", "阿豪"];
+
+    const form = document.querySelector("#player-form");
+    const fillDemoButton = document.querySelector("#fill-demo");
+    const shuffleButton = document.querySelector("#shuffle-order");
+    const playerCountInput = document.querySelector("#player-count");
+    const matchCountSelect = document.querySelector("#match-count");
+    const nameFieldsContainer = document.querySelector("#name-fields");
+    const playerCountHint = document.querySelector("#player-count-hint");
+    const scheduleContainer = document.querySelector("#schedule");
+    const playerStatsContainer = document.querySelector("#player-stats");
+    const pairStatsContainer = document.querySelector("#pair-stats");
+    const rankingBoardContainer = document.querySelector("#ranking-board");
+    const message = document.querySelector("#message");
+    const roundCountElement = document.querySelector("#round-count");
+    const playCountElement = document.querySelector("#play-count");
+    const restCountElement = document.querySelector("#rest-count");
+    const fairnessNoteElement = document.querySelector("#fairness-note");
+
+    let currentPlayers = DEMO_NAMES.slice(0, DEFAULT_PLAYER_COUNT);
+    let currentRotation = [];
+    let currentScores = [];
+
+    function gcd(left, right) {
+      let a = Math.abs(left);
+      let b = Math.abs(right);
+      while (b !== 0) {
+        [a, b] = [b, a % b];
+      }
+      return a;
+    }
+
+    function lcm(left, right) {
+      return Math.abs(left * right) / gcd(left, right);
+    }
+
+    function pairKey(first, second) {
+      return first < second ? `${first}-${second}` : `${second}-${first}`;
+    }
+
+    function createPairIndexMap(playerCount) {
+      const pairIndex = new Map();
+      const pairs = [];
+      let index = 0;
+      for (let left = 0; left < playerCount; left += 1) {
+        for (let right = left + 1; right < playerCount; right += 1) {
+          pairIndex.set(pairKey(left, right), index);
+          pairs.push([left, right]);
+          index += 1;
+        }
+      }
+      return { pairIndex, pairs };
+    }
+
+    function getPairIndex(pairIndex, left, right) {
+      return pairIndex.get(pairKey(left, right));
+    }
+
+    function getCombinations(items, size) {
+      const result = [];
+      function backtrack(start, path) {
+        if (path.length === size) {
+          result.push([...path]);
+          return;
+        }
+        for (let index = start; index <= items.length - (size - path.length); index += 1) {
+          path.push(items[index]);
+          backtrack(index + 1, path);
+          path.pop();
+        }
+      }
+      backtrack(0, []);
+      return result;
+    }
+
+    function buildAllMatches(playerCount) {
+      const indexes = Array.from({ length: playerCount }, (_, index) => index);
+      const activeGroups = getCombinations(indexes, 4);
+      const matches = [];
+
+      activeGroups.forEach(([a, b, c, d]) => {
+        const pairings = [
+          [[a, b], [c, d]],
+          [[a, c], [b, d]],
+          [[a, d], [b, c]]
+        ];
+
+        pairings.forEach(([teamA, teamB]) => {
+          const normalizedTeams = [teamA.slice().sort((left, right) => left - right), teamB.slice().sort((left, right) => left - right)]
+            .sort((left, right) => left[0] - right[0] || left[1] - right[1]);
+          const activeSet = new Set([...normalizedTeams[0], ...normalizedTeams[1]]);
+          const resting = indexes.filter((index) => !activeSet.has(index));
+          const signature = `${normalizedTeams[0].join("-")}|${normalizedTeams[1].join("-")}`;
+          matches.push({ teams: normalizedTeams, active: [...normalizedTeams[0], ...normalizedTeams[1]], resting, signature });
+        });
+      });
+
+      return matches;
+    }
+
+    function getMatchCountOptions(playerCount) {
+      const appearanceStep = playerCount / gcd(playerCount, 4);
+      const pairCount = (playerCount * (playerCount - 1)) / 2;
+      const teammateStep = pairCount / gcd(pairCount, 2);
+      const baseCount = lcm(appearanceStep, teammateStep);
+      const options = [];
+      for (let multiplier = 1; multiplier <= 4; multiplier += 1) {
+        options.push(baseCount * multiplier);
+      }
+      return options;
+    }
+
+    function renderMatchCountOptions(playerCount) {
+      const options = getMatchCountOptions(playerCount);
+      const previousValue = Number(matchCountSelect.value);
+      matchCountSelect.innerHTML = options.map((count) => `<option value="${count}">${count} 场</option>`).join("");
+      matchCountSelect.value = options.includes(previousValue) ? String(previousValue) : String(options[0]);
+      const matchCount = Number(matchCountSelect.value);
+      const playCount = (4 * matchCount) / playerCount;
+      const pairCount = (playerCount * (playerCount - 1)) / 2;
+      const teammateCount = (2 * matchCount) / pairCount;
+      playerCountHint.textContent = `当前人数下仅展示同时满足“每人上场次数相同”和“每对搭档次数相同”的场次数。每人预计上场 ${playCount} 次，每对搭档预计 ${teammateCount} 次。`;
+    }
+
+    function renderNameFields(playerCount, values = []) {
+      nameFieldsContainer.innerHTML = Array.from({ length: playerCount }, (_, index) => `
+        <label>
+          <span>球员 ${index + 1}</span>
+          <input name="player" type="text" maxlength="20" placeholder="例如：小王" value="${values[index] || ""}">
+        </label>
+      `).join("");
+    }
+
+    function getPlayerInputs() {
+      return [...document.querySelectorAll('input[name="player"]')];
+    }
+
+    function createEmptyScores(length) {
+      return Array.from({ length }, () => ({ teamA: "", teamB: "" }));
+    }
+
+    function cloneState(state) {
+      return {
+        appearance: [...state.appearance],
+        teammate: [...state.teammate],
+        opponent: [...state.opponent],
+        currentStreak: [...state.currentStreak],
+        maxStreak: [...state.maxStreak],
+        signatureUsage: new Map(state.signatureUsage),
+        schedule: [...state.schedule]
+      };
+    }
+
+    function applyMatchToState(match, state, pairIndex) {
+      const next = cloneState(state);
+      const activeSet = new Set(match.active);
+      next.appearance.forEach((_, player) => {
+        if (activeSet.has(player)) {
+          next.appearance[player] += 1;
+          next.currentStreak[player] += 1;
+          next.maxStreak[player] = Math.max(next.maxStreak[player], next.currentStreak[player]);
+          return;
+        }
+        next.currentStreak[player] = 0;
+      });
+      const [[a1, a2], [b1, b2]] = match.teams;
+      next.teammate[getPairIndex(pairIndex, a1, a2)] += 1;
+      next.teammate[getPairIndex(pairIndex, b1, b2)] += 1;
+      [a1, a2].forEach((left) => {
+        [b1, b2].forEach((right) => {
+          next.opponent[getPairIndex(pairIndex, left, right)] += 1;
+        });
+      });
+      next.signatureUsage.set(match.signature, (next.signatureUsage.get(match.signature) || 0) + 1);
+      next.schedule.push(match);
+      return next;
+    }
+
+    function isFeasibleAfterMatch(match, state, targetAppearances, remainingRounds) {
+      const appearance = [...state.appearance];
+      match.active.forEach((player) => {
+        appearance[player] += 1;
+      });
+      return appearance.every((count) => count <= targetAppearances && count + remainingRounds >= targetAppearances);
+    }
+
+    function scoreState(state, progressRatio, targets) {
+      const appearanceScore = state.appearance.reduce((total, count) => {
+        const diff = count - targets.appearance * progressRatio;
+        return total + diff * diff;
+      }, 0);
+      const teammateScore = state.teammate.reduce((total, count) => {
+        const diff = count - targets.teammate * progressRatio;
+        return total + diff * diff;
+      }, 0);
+      const opponentScore = state.opponent.reduce((total, count) => {
+        const diff = count - targets.opponent * progressRatio;
+        return total + diff * diff;
+      }, 0);
+      const streakOverflowScore = state.maxStreak.reduce((total, streak) => {
+        const overflow = Math.max(0, streak - targets.idealMaxStreak);
+        return total + overflow * overflow;
+      }, 0);
+      const currentStreakPressure = state.currentStreak.reduce((total, streak) => {
+        const overflow = Math.max(0, streak - targets.idealMaxStreak + 1);
+        return total + overflow * overflow;
+      }, 0);
+      const repeatPenalty = [...state.signatureUsage.values()].reduce((total, count) => total + Math.max(0, count - 1) * 4, 0);
+      return appearanceScore * 220 + teammateScore * 180 + opponentScore * 18 + streakOverflowScore * 60 + currentStreakPressure * 24 + repeatPenalty;
+    }
+
+    function summarizeFinalState(state, targets) {
+      const teammateValues = state.teammate;
+      const opponentValues = state.opponent;
+      const streakValues = state.maxStreak;
+      const appearanceValues = state.appearance;
+      const teammateMin = Math.min(...teammateValues);
+      const teammateMax = Math.max(...teammateValues);
+      const opponentMin = Math.min(...opponentValues);
+      const opponentMax = Math.max(...opponentValues);
+      const streakMin = Math.min(...streakValues);
+      const streakMax = Math.max(...streakValues);
+
+      return {
+        teammateMin,
+        teammateMax,
+        teammateRange: teammateMax - teammateMin,
+        teammateDeviation: teammateValues.reduce((total, count) => total + Math.abs(count - targets.teammate), 0),
+        opponentMin,
+        opponentMax,
+        opponentRange: opponentMax - opponentMin,
+        opponentDeviation: opponentValues.reduce((total, count) => total + Math.abs(count - targets.opponent), 0),
+        streakMin,
+        streakMax,
+        streakOverflow: Math.max(0, streakMax - targets.idealMaxStreak),
+        appearanceDeviation: appearanceValues.reduce((total, count) => total + Math.abs(count - targets.appearance), 0)
+      };
+    }
+
+    function isBetterFinalSummary(candidate, best) {
+      if (!best) {
+        return true;
+      }
+      if (candidate.teammateRange !== best.teammateRange) {
+        return candidate.teammateRange < best.teammateRange;
+      }
+      if (candidate.teammateDeviation !== best.teammateDeviation) {
+        return candidate.teammateDeviation < best.teammateDeviation;
+      }
+      if (candidate.appearanceDeviation !== best.appearanceDeviation) {
+        return candidate.appearanceDeviation < best.appearanceDeviation;
+      }
+      if (candidate.streakMax !== best.streakMax) {
+        return candidate.streakMax < best.streakMax;
+      }
+      if (candidate.streakOverflow !== best.streakOverflow) {
+        return candidate.streakOverflow < best.streakOverflow;
+      }
+      if (candidate.opponentRange !== best.opponentRange) {
+        return candidate.opponentRange < best.opponentRange;
+      }
+      if (candidate.opponentDeviation !== best.opponentDeviation) {
+        return candidate.opponentDeviation < best.opponentDeviation;
+      }
+      return false;
+    }
+
+    function createInitialState(playerCount, pairCount) {
+      return {
+        appearance: Array.from({ length: playerCount }, () => 0),
+        teammate: Array.from({ length: pairCount }, () => 0),
+        opponent: Array.from({ length: pairCount }, () => 0),
+        currentStreak: Array.from({ length: playerCount }, () => 0),
+        maxStreak: Array.from({ length: playerCount }, () => 0),
+        signatureUsage: new Map(),
+        schedule: []
+      };
+    }
+
+    function buildSchedule(playerCount, matchCount) {
+      const allMatches = buildAllMatches(playerCount);
+      const { pairIndex, pairs } = createPairIndexMap(playerCount);
+      const pairCount = pairs.length;
+      const targetAppearances = (4 * matchCount) / playerCount;
+      const targetRests = matchCount - targetAppearances;
+      const idealMaxStreak = targetRests > 0
+        ? Math.ceil(targetAppearances / (targetRests + 1))
+        : targetAppearances;
+      const targets = {
+        appearance: targetAppearances,
+        teammate: (2 * matchCount) / pairCount,
+        opponent: (4 * matchCount) / pairCount,
+        idealMaxStreak
+      };
+
+      let bestState = null;
+      let bestSummary = null;
+
+      for (let attempt = 0; attempt < 120; attempt += 1) {
+        let state = createInitialState(playerCount, pairCount);
+        let failed = false;
+
+        for (let roundIndex = 0; roundIndex < matchCount; roundIndex += 1) {
+          const remainingRounds = matchCount - roundIndex - 1;
+          const progressRatio = (roundIndex + 1) / matchCount;
+          const candidates = [];
+
+          allMatches.forEach((match) => {
+            if (!isFeasibleAfterMatch(match, state, targetAppearances, remainingRounds)) {
+              return;
+            }
+            const nextState = applyMatchToState(match, state, pairIndex);
+            const score = scoreState(nextState, progressRatio, targets) + Math.random() * 0.08;
+            candidates.push({ nextState, score });
+          });
+
+          if (candidates.length === 0) {
+            failed = true;
+            break;
+          }
+
+          candidates.sort((left, right) => left.score - right.score);
+          const choice = candidates[Math.floor(Math.random() * Math.min(6, candidates.length))];
+          state = choice.nextState;
+        }
+
+        if (failed) {
+          continue;
+        }
+
+        const finalSummary = summarizeFinalState(state, targets);
+        if (isBetterFinalSummary(finalSummary, bestSummary)) {
+          bestState = state;
+          bestSummary = finalSummary;
+        }
+
+        if (
+          bestSummary &&
+          bestSummary.teammateRange === 0 &&
+          bestSummary.teammateDeviation === 0 &&
+          bestSummary.streakOverflow === 0 &&
+          bestSummary.opponentRange === 0
+        ) {
+          break;
+        }
+      }
+
+      if (!bestState) {
+        throw new Error("暂时没找到可用赛程，请调整人数或场次数后重试。");
+      }
+
+      return {
+        schedule: bestState.schedule,
+        fairness: {
+          teammateMin: bestSummary.teammateMin,
+          teammateMax: bestSummary.teammateMax,
+          opponentMin: bestSummary.opponentMin,
+          opponentMax: bestSummary.opponentMax,
+          idealMaxStreak,
+          streakMin: bestSummary.streakMin,
+          streakMax: bestSummary.streakMax
+        }
+      };
+    }
+
+    function getPlayersFromForm() {
+      const playerCount = Number(playerCountInput.value);
+      const names = getPlayerInputs().map((input) => input.value.trim());
+
+      if (!Number.isInteger(playerCount) || playerCount < MIN_PLAYERS || playerCount > MAX_PLAYERS) {
+        return { error: `参赛人数请填写 ${MIN_PLAYERS} 到 ${MAX_PLAYERS} 之间的整数。` };
+      }
+      if (names.some((name) => name.length === 0)) {
+        return { error: "请先完整填写全部球员姓名。" };
+      }
+      const normalized = names.map((name) => name.toLowerCase());
+      if (new Set(normalized).size !== names.length) {
+        return { error: "球员姓名不能重复，请检查后再生成。" };
+      }
+
+      return { players: names, playerCount, matchCount: Number(matchCountSelect.value) };
+    }
+
+    function buildStats(players, rotation) {
+      const playerStats = new Map(
+        players.map((player) => [player, { play: 0, rest: 0, longestStreak: 0, currentStreak: 0, partners: new Set(), opponents: new Set() }])
+      );
+      const pairStats = new Map();
+
+      rotation.forEach((round) => {
+        const activeIndexes = new Set([...round.teams[0], ...round.teams[1]]);
+        const teamA = round.teams[0].map((index) => players[index]);
+        const teamB = round.teams[1].map((index) => players[index]);
+        const restingPlayers = round.resting.map((index) => players[index]);
+
+        restingPlayers.forEach((player) => {
+          playerStats.get(player).rest += 1;
+          playerStats.get(player).currentStreak = 0;
+        });
+        [...teamA, ...teamB].forEach((player) => {
+          const stats = playerStats.get(player);
+          stats.play += 1;
+          stats.currentStreak += 1;
+          stats.longestStreak = Math.max(stats.longestStreak, stats.currentStreak);
+        });
+        players.forEach((player, index) => {
+          if (!activeIndexes.has(index) && !round.resting.includes(index)) {
+            playerStats.get(player).currentStreak = 0;
+          }
+        });
+
+        [[teamA[0], teamA[1]], [teamB[0], teamB[1]]].forEach(([first, second]) => {
+          playerStats.get(first).partners.add(second);
+          playerStats.get(second).partners.add(first);
+          const key = [first, second].sort((left, right) => left.localeCompare(right, "zh-Hans-CN")).join(" / ");
+          const record = pairStats.get(key) || { teammate: 0, opponent: 0 };
+          record.teammate += 1;
+          pairStats.set(key, record);
+        });
+
+        teamA.forEach((left) => {
+          teamB.forEach((right) => {
+            playerStats.get(left).opponents.add(right);
+            playerStats.get(right).opponents.add(left);
+            const key = [left, right].sort((a, b) => a.localeCompare(b, "zh-Hans-CN")).join(" / ");
+            const record = pairStats.get(key) || { teammate: 0, opponent: 0 };
+            record.opponent += 1;
+            pairStats.set(key, record);
+          });
+        });
+      });
+
+      return { playerStats, pairStats };
+    }
+
+    function getRankings(players, rotation, scores) {
+      const table = new Map(
+        players.map((player) => [player, { wins: 0, losses: 0, pointsFor: 0, pointsAgainst: 0, diff: 0 }])
+      );
+
+      rotation.forEach((round, index) => {
+        const score = scores[index];
+        if (!score || score.teamA === "" || score.teamB === "") {
+          return;
+        }
+        const teamAScore = Number(score.teamA);
+        const teamBScore = Number(score.teamB);
+        if (!Number.isFinite(teamAScore) || !Number.isFinite(teamBScore) || teamAScore < 0 || teamBScore < 0) {
+          return;
+        }
+        if (teamAScore === teamBScore) {
+          return;
+        }
+
+        const teamA = round.teams[0].map((playerIndex) => players[playerIndex]);
+        const teamB = round.teams[1].map((playerIndex) => players[playerIndex]);
+        const teamAWin = teamAScore > teamBScore;
+
+        teamA.forEach((player) => {
+          const record = table.get(player);
+          record.pointsFor += teamAScore;
+          record.pointsAgainst += teamBScore;
+          record.diff = record.pointsFor - record.pointsAgainst;
+          record.wins += teamAWin ? 1 : 0;
+          record.losses += teamAWin ? 0 : 1;
+        });
+
+        teamB.forEach((player) => {
+          const record = table.get(player);
+          record.pointsFor += teamBScore;
+          record.pointsAgainst += teamAScore;
+          record.diff = record.pointsFor - record.pointsAgainst;
+          record.wins += teamAWin ? 0 : 1;
+          record.losses += teamAWin ? 1 : 0;
+        });
+      });
+
+      return [...table.entries()]
+        .map(([player, stats]) => ({ player, ...stats }))
+        .sort((left, right) => {
+          if (right.wins !== left.wins) {
+            return right.wins - left.wins;
+          }
+          if (right.diff !== left.diff) {
+            return right.diff - left.diff;
+          }
+          if (right.pointsFor !== left.pointsFor) {
+            return right.pointsFor - left.pointsFor;
+          }
+          return left.player.localeCompare(right.player, "zh-Hans-CN");
+        });
+    }
+
+    function renderSchedule(players, rotation, scores) {
+      scheduleContainer.innerHTML = rotation.map((round, index) => {
+        const teamA = round.teams[0].map((playerIndex) => players[playerIndex]).join(" + ");
+        const teamB = round.teams[1].map((playerIndex) => players[playerIndex]).join(" + ");
+        const restingText = round.resting.length === 0
+          ? "本轮无人休息"
+          : `休息：${round.resting.map((playerIndex) => players[playerIndex]).join("、")}`;
+        const score = scores[index] || { teamA: "", teamB: "" };
+
+        return `
+          <article class="round-card">
+            <div class="round-index">第 ${index + 1} 轮</div>
+            <div>
+              <div class="match-line">${teamA}  vs  ${teamB}</div>
+              <div class="rest-chip">${restingText}</div>
+              <div class="score-row">
+                <label class="score-field">
+                  <span>左侧比分</span>
+                  <input type="number" min="0" inputmode="numeric" data-score-team="teamA" data-round-index="${index}" value="${score.teamA}">
+                </label>
+                <label class="score-field">
+                  <span>右侧比分</span>
+                  <input type="number" min="0" inputmode="numeric" data-score-team="teamB" data-round-index="${index}" value="${score.teamB}">
+                </label>
+                <span class="score-status">输入后自动刷新排名</span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderPlayerStats(playerStats) {
+      const rows = [...playerStats.entries()].map(([player, stats]) => `
+        <tr>
+          <td>${player}</td>
+          <td>${stats.play}</td>
+          <td>${stats.rest}</td>
+          <td>${stats.longestStreak}</td>
+          <td>${stats.partners.size}</td>
+          <td>${stats.opponents.size}</td>
+        </tr>
+      `).join("");
+
+      playerStatsContainer.innerHTML = `
+        <table>
+          <thead>
+            <tr><th>球员</th><th>上场</th><th>休息</th><th>最长连场</th><th>不同搭档数</th><th>不同对手数</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    function renderPairStats(pairStats) {
+      const rows = [...pairStats.entries()]
+        .sort(([left], [right]) => left.localeCompare(right, "zh-Hans-CN"))
+        .map(([pair, stats]) => `
+          <tr>
+            <td>${pair}</td>
+            <td>${stats.teammate}</td>
+            <td>${stats.opponent}</td>
+          </tr>
+        `).join("");
+
+      pairStatsContainer.innerHTML = `
+        <table>
+          <thead>
+            <tr><th>组合</th><th>搭档次数</th><th>对手次数</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    function renderRankingBoard(rankings) {
+      const rows = rankings.map((entry, index, list) => {
+        const previous = list[index - 1];
+        const sameRank =
+          previous &&
+          previous.wins === entry.wins &&
+          previous.diff === entry.diff &&
+          previous.pointsFor === entry.pointsFor;
+        const rank = sameRank ? "-" : index + 1;
+
+        return `
+          <tr>
+            <td>${rank}</td>
+            <td>${entry.player}</td>
+            <td>${entry.wins}</td>
+            <td>${entry.losses}</td>
+            <td>${entry.pointsFor}</td>
+            <td>${entry.pointsAgainst}</td>
+            <td>${entry.diff > 0 ? `+${entry.diff}` : entry.diff}</td>
+          </tr>
+        `;
+      }).join("");
+
+      rankingBoardContainer.innerHTML = `
+        <table>
+          <thead>
+            <tr><th>排名</th><th>球员</th><th>胜</th><th>负</th><th>得分</th><th>失分</th><th>净胜分</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    function render(players, rotation, scores, fairness, infoText = "已生成比赛。") {
+      const { playerStats, pairStats } = buildStats(players, rotation);
+      const rankings = getRankings(players, rotation, scores);
+      const matchCount = rotation.length;
+      const playCount = (matchCount * 4) / players.length;
+      const restCount = ((players.length - 4) * matchCount) / players.length;
+
+      roundCountElement.textContent = `${matchCount} 场`;
+      playCountElement.textContent = `${playCount} 次`;
+      restCountElement.textContent = `${restCount} 次`;
+      fairnessNoteElement.textContent = `最长连续上场范围：${fairness.streakMin} 到 ${fairness.streakMax} 场，目标尽量压到 ${fairness.idealMaxStreak} 场；搭档分布范围：${fairness.teammateMin} 到 ${fairness.teammateMax} 次，对手分布范围：${fairness.opponentMin} 到 ${fairness.opponentMax} 次。`;
+      renderSchedule(players, rotation, scores);
+      renderPlayerStats(playerStats);
+      renderPairStats(pairStats);
+      renderRankingBoard(rankings);
+      message.textContent = infoText;
+      message.classList.add("ok");
+    }
+
+    function setError(text) {
+      message.textContent = text;
+      message.classList.remove("ok");
+    }
+
+    function setWorking(text) {
+      message.textContent = text;
+      message.classList.remove("ok");
+    }
+
+    function readCurrentNames() {
+      return getPlayerInputs().map((input) => input.value.trim());
+    }
+
+    function syncPlayerCountUI() {
+      const playerCount = Number(playerCountInput.value);
+      const safeCount = Number.isInteger(playerCount)
+        ? Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, playerCount))
+        : DEFAULT_PLAYER_COUNT;
+      if (safeCount !== playerCount) {
+        playerCountInput.value = String(safeCount);
+      }
+      const previousNames = readCurrentNames();
+      renderNameFields(safeCount, previousNames);
+      renderMatchCountOptions(safeCount);
+    }
+
+    function fillDemo() {
+      const playerCount = Number(playerCountInput.value);
+      renderNameFields(playerCount, DEMO_NAMES.slice(0, playerCount));
+    }
+
+    function generateAndRender(customMessage) {
+      const result = getPlayersFromForm();
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+
+      try {
+        const generated = buildSchedule(result.playerCount, result.matchCount);
+        currentPlayers = result.players;
+        currentRotation = generated.schedule;
+        currentScores = createEmptyScores(currentRotation.length);
+        render(
+          currentPlayers,
+          currentRotation,
+          currentScores,
+          generated.fairness,
+          customMessage || `已生成 ${result.playerCount} 人、${result.matchCount} 场的双打赛程。`
+        );
+      } catch (error) {
+        setError(error instanceof Error ? error.message : "生成赛程时出现问题，请重试。");
+      }
+    }
+
+    function generateAndRenderAsync(customMessage) {
+      setWorking("正在生成赛程，请稍等...");
+      window.setTimeout(() => {
+        generateAndRender(customMessage);
+      }, 0);
+    }
+
+    fillDemoButton.addEventListener("click", () => {
+      fillDemo();
+      generateAndRenderAsync("已填入示例姓名，并生成对应赛程。");
+    });
+
+    shuffleButton.addEventListener("click", () => {
+      generateAndRenderAsync("已重新生成一套新的比赛安排。");
+    });
+
+    playerCountInput.addEventListener("change", () => {
+      syncPlayerCountUI();
+    });
+
+    matchCountSelect.addEventListener("change", () => {
+      const playerCount = Number(playerCountInput.value);
+      const matchCount = Number(matchCountSelect.value);
+      const playCount = (4 * matchCount) / playerCount;
+      const pairCount = (playerCount * (playerCount - 1)) / 2;
+      const teammateCount = (2 * matchCount) / pairCount;
+      playerCountHint.textContent = `当前人数下仅展示同时满足“每人上场次数相同”和“每对搭档次数相同”的场次数。每人预计上场 ${playCount} 次，每对搭档预计 ${teammateCount} 次。`;
+    });
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      generateAndRenderAsync();
+    });
+
+    scheduleContainer.addEventListener("input", (event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLInputElement)) {
+        return;
+      }
+      const roundIndex = Number(target.dataset.roundIndex);
+      const teamKey = target.dataset.scoreTeam;
+      if (!Number.isInteger(roundIndex) || !["teamA", "teamB"].includes(teamKey)) {
+        return;
+      }
+      currentScores[roundIndex][teamKey] = target.value;
+      renderRankingBoard(getRankings(currentPlayers, currentRotation, currentScores));
+    });
+
+    playerCountInput.value = String(DEFAULT_PLAYER_COUNT);
+    syncPlayerCountUI();
+    fillDemo();
+    generateAndRenderAsync("示例赛程已准备好，你可以修改人数、姓名和场次数后重新生成。");
+  </script>
+</body>
+</html>
